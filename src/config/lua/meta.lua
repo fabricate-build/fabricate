@@ -58,12 +58,6 @@ function Path:glob(...) end
 ---@field project_dir Path
 fab = {}
 
---- Joins two paths together in a platform correct way.
----@param a string
----@param b string
----@return string
-function fab.path_join(a, b) end
-
 --- Looks up a binary on `PATH`. Returns `nil` if it cannot be found.
 ---@param lookup string
 ---@return Binary?

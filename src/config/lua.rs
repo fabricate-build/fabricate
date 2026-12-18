@@ -307,7 +307,6 @@ pub fn eval(
     lua.load(EMBEDDED_FILE_HELPERS).set_name("=fabricate_helpers").exec()?;
 
     let fab_table = lua.create_table()?;
-    fab_table.set("path_join", lua.create_function(|_, (a, b): (PathBuf, PathBuf)| Ok(a.join(b)))?)?;
     fab_table.set(
         "which",
         lua.create_function(move |_, lookup: String| match which(lookup) {
