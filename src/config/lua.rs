@@ -8,8 +8,7 @@ use std::{
 use globset::{GlobBuilder, GlobSetBuilder};
 use include_dir::{Dir, include_dir};
 use mlua::{
-    AnyUserData, Either, Error, ErrorContext, Lua, LuaOptions, MetaMethod, MultiValue, StdLib, Table, UserData, UserDataFields, UserDataRef, Value,
-    Variadic,
+    AnyUserData, Either, Error, Lua, LuaOptions, MetaMethod, MultiValue, StdLib, Table, UserData, UserDataFields, UserDataRef, Value, Variadic,
 };
 use mlua::{FromLua, Result};
 use pathdiff::diff_paths;
@@ -194,32 +193,9 @@ impl UserData for FabPath {
 
         methods.add_method("join", |_, this, other: PathBuf| Ok(this.join(&other)));
 
-        methods.add_method("glob", |_, this, mut args: Variadic<Value>| {
-            let glob_options: Option<Table> = match args.last() {
-                Some(Value::Table(_)) => match args.pop() {
-                    Some(Value::Table(t)) => Some(t),
-                    _ => None,
-                },
-                _ => None,
-            };
-
+        methods.add_method("glob", |_, this, args: Variadic<Value>| {
             if args.len() == 0 {
                 return Ok(Vec::new());
-            }
-
-            let mut case_sensitive = false;
-            let mut require_literal_separator = false;
-            if let Some(opts) = glob_options {
-                if let Some(value) = opts.get::<Option<bool>>("case_sensitive").context("case_sensitive must be a boolean")? {
-                    case_sensitive = value;
-                }
-
-                if let Some(value) = opts
-                    .get::<Option<bool>>("require_literal_separator")
-                    .context("require_literal_separator must be a boolean")?
-                {
-                    require_literal_separator = value;
-                }
             }
 
             let mut positive_builder = GlobSetBuilder::new();
@@ -243,8 +219,7 @@ impl UserData for FabPath {
                 }
 
                 let glob = GlobBuilder::new(pattern.as_str())
-                    .case_insensitive(!case_sensitive)
-                    .literal_separator(require_literal_separator)
+                    .literal_separator(true)
                     .build()
                     .map_err(|err| Error::runtime(format!("invalid glob: {}", err)))?;
 
@@ -272,6 +247,7 @@ impl UserData for FabPath {
                 }
             }
 
+            matches.sort_by(|a, b| a.0.cmp(&b.0));
             Ok(matches)
         });
     }

@@ -3,10 +3,6 @@
 ---@alias BuildInput Source|Artifact
 ---@alias BuildVariables table<string, string>
 
----@class GlobOptions
----@field case_sensitive? boolean
----@field require_literal_separator? boolean
-
 ---@class Rule : userdata
 ---@field name string
 local Rule = {}
@@ -31,9 +27,8 @@ function Path:join(other) end
 
 --- Globs for paths under this path.
 --- Patterns are matched against paths relative to this path; a pattern
---- prefixed with `!` excludes matches. The final argument may be a
---- `GlobOptions` table.
----@param ... string|GlobOptions
+--- prefixed with `!` excludes matches. Results are sorted by path.
+---@param ... string
 ---@return Path[]
 function Path:glob(...) end
 
