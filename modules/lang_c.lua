@@ -120,10 +120,14 @@ function mod.get_gcc(path)
     return get_compiler("gcc", "gcc", path)
 end
 
---- Get any C compiler.
+--- Get any C compiler, trying `cc`, clang, and GCC in that order.
 --- @return CCompiler?
 function mod.get_compiler()
-    local compiler_fns = { get_compiler("cc", "gcc"), mod.get_clang, mod.get_gcc }
+    local compiler_fns = {
+        function() return get_compiler("cc", "gcc") end,
+        mod.get_clang,
+        mod.get_gcc,
+    }
 
     for _, compiler_fn in ipairs(compiler_fns) do
         local compiler = compiler_fn()
