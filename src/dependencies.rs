@@ -5,7 +5,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use git2::{Repository, build::CheckoutBuilder};
+use git2::{Commit, Reference, Repository, build::CheckoutBuilder};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -41,7 +41,7 @@ pub fn fetch_dependencies(deps_dir: &Path, fetch: bool, dependencies: &HashMap<S
                     }
                     eprintln!("Cloning git repository `{}`...", name);
                     clone_repo(&path, &repository).with_context(|| format!("Failed to fetch git dependency `{}`", name))?;
-                } else if !is_up_to_date(&path, &repository).with_context(|| format!("Failed to check git dependency `{}`", name))? {
+                } else if !is_up_to_date(&path, &repository, fetch).with_context(|| format!("Failed to check git dependency `{}`", name))? {
                     if !fetch {
                         continue;
                     }
@@ -56,18 +56,30 @@ pub fn fetch_dependencies(deps_dir: &Path, fetch: bool, dependencies: &HashMap<S
     Ok(resolved_dependencies)
 }
 
-fn is_up_to_date(repo_dir: &Path, repo: &GitRepository) -> Result<bool> {
+fn is_up_to_date(repo_dir: &Path, repo: &GitRepository, fetch: bool) -> Result<bool> {
     let git_repo = Repository::open(repo_dir)?;
 
     let url_matches = git_repo.find_remote("origin")?.url().is_ok_and(|url| url == repo.url);
 
-    if !url_matches {
+    if !url_matches || (fetch && remote_branch(&git_repo, &repo.revision).is_some()) {
         return Ok(false);
     }
 
-    let revision_matches = git_repo.revparse_single(&repo.revision).ok().map(|obj| obj.id()) == git_repo.head()?.target();
+    let revision_matches = resolve_revision(&git_repo, &repo.revision).ok().map(|commit| commit.id()) == git_repo.head()?.target();
 
     Ok(revision_matches)
+}
+
+fn remote_branch<'r>(git_repo: &'r Repository, revision: &str) -> Option<Reference<'r>> {
+    let branch = revision.strip_prefix("origin/").unwrap_or(revision);
+    git_repo.find_reference(&format!("refs/remotes/origin/{branch}")).ok()
+}
+
+fn resolve_revision<'r>(git_repo: &'r Repository, revision: &str) -> Result<Commit<'r>, git2::Error> {
+    match remote_branch(git_repo, revision) {
+        Some(reference) => reference.peel_to_commit(),
+        None => git_repo.revparse_single(revision)?.peel_to_commit(),
+    }
 }
 
 fn clone_repo(repo_dir: &Path, repo: &GitRepository) -> Result<()> {
@@ -90,13 +102,11 @@ fn update_repo(repo_dir: &Path, repo: &GitRepository) -> Result<()> {
 }
 
 fn checkout_revision(git_repo: &Repository, revision: &str) -> Result<()> {
-    let obj = git_repo
-        .revparse_single(revision)
-        .with_context(|| format!("Failed to resolve revision `{revision}`"))?;
+    let commit = resolve_revision(git_repo, revision).with_context(|| format!("Failed to resolve revision `{revision}`"))?;
 
     git_repo
-        .checkout_tree(&obj, Some(&mut CheckoutBuilder::new().force()))
+        .checkout_tree(commit.as_object(), Some(&mut CheckoutBuilder::new().force()))
         .context("Failed to checkout revision")?;
 
-    git_repo.set_head_detached(obj.id()).context("Failed to set HEAD")
+    git_repo.set_head_detached(commit.id()).context("Failed to set HEAD")
 }
