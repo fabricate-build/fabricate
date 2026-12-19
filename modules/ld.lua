@@ -40,14 +40,16 @@ local function get_linker_generic(linker_type, binary)
 end
 
 --- Get a linker object.
---- @param linker_type ("ld.lld" | "ld")?
+--- @param linker_type ("ld.lld" | "ld")? Defaults to `ld` when `path` is given
 --- @param path string?
 --- @return Linker?
 function mod.get_linker(linker_type, path)
     local lookup = { "ld.lld", "ld" }
+    local name = linker_type
 
     if path ~= nil then
         lookup = { path }
+        name = linker_type or "ld"
     elseif linker_type ~= nil then
         lookup = { linker_type }
     end
@@ -55,7 +57,7 @@ function mod.get_linker(linker_type, path)
     for _, linker in ipairs(lookup) do
         binary = fab.which(linker)
         if binary ~= nil then
-            return get_linker_generic(linker_type or linker, binary)
+            return get_linker_generic(name or linker, binary)
         end
     end
 
