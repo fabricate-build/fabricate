@@ -55,7 +55,7 @@ pub fn run(args: InstallArgs) -> Result<()> {
             )
         })?;
 
-        copy(&src, &abs_dest).with_context(|| {
+        copy(&abs_src, &abs_dest).with_context(|| {
             format!(
                 "Unable to install artifact `{}` to `{}`, could not copy",
                 src.to_string_lossy(),
