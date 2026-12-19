@@ -20,7 +20,7 @@ function mod.get_nasm(path)
         rule = fab.define_rule(
             "assembler_nasm_assemble",
             binary_path .. " @ARGS@ -MD @DEPFILE@ -MQ @OUT@ -o @OUT@ @IN@",
-            "Assembling @IN@ from @OUT@",
+            "Assembling @OUT@ from @IN@",
             "gcc",
             false
         )

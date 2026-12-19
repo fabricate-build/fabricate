@@ -350,7 +350,7 @@ pub fn eval(
                 }
 
                 if name.starts_with("fab_") {
-                    return Err(Error::runtime("rule that begin with `fab_` are reserved"));
+                    return Err(Error::runtime("rule names that begin with `fab_` are reserved"));
                 }
 
                 if name.chars().any(|c: char| !c.is_alphanumeric() && !['-', '_', '.'].contains(&c)) {
@@ -469,7 +469,10 @@ pub fn eval(
                             return Ok(v);
                         }
                     }
-                    return Err(Error::runtime(format!("value `{}` for option `{}` is not a valid", value, name)));
+                    return Err(Error::runtime(format!(
+                        "value `{}` for option `{}` is not one of the allowed values",
+                        value, name
+                    )));
                 }
                 _ => Err(Error::FromLuaConversionError {
                     from: option_type.type_name(),
