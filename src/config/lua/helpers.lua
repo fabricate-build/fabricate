@@ -24,23 +24,26 @@ function generator_artifact_name(source)
 end
 
 --- Generate artifacts from sources based on their file extension.
+--- The artifacts are grouped by extension, sorted by extension.
 --- @param sources Source[]
 --- @param generators { [string]: fun(sources: Source[]): Artifact[] }
 --- @return Artifact[]
 function generate(sources, generators)
-    local mapped = {}
-    for _, source in ipairs(sources) do
-        for extension, generator in pairs(generators) do
-            if source.path:ends_with("." .. extension) then
-                mapped[extension] = mapped[extension] or { generator = generator, sources = {} }
-                table.insert(mapped[extension].sources, source)
-            end
-        end
-    end
+    local extensions = table.keys(generators)
+    table.sort(extensions)
 
     local artifacts = {}
-    for _, m in pairs(mapped) do
-        table.extend(artifacts, m.generator(m.sources))
+    for _, extension in ipairs(extensions) do
+        local matched = {}
+        for _, source in ipairs(sources) do
+            if source.path:ends_with("." .. extension) then
+                table.insert(matched, source)
+            end
+        end
+
+        if #matched > 0 then
+            table.extend(artifacts, generators[extension](matched))
+        end
     end
 
     return artifacts
