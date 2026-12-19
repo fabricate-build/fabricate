@@ -242,7 +242,8 @@ impl UserData for FabPath {
                     Err(_) => continue,
                 };
 
-                if positive_set.matches_all(rel) && !negative_set.is_match(rel) {
+                let included = positive_set.is_empty() || positive_set.is_match(rel);
+                if included && !negative_set.is_match(rel) {
                     matches.push(FabPath(path.to_path_buf()));
                 }
             }

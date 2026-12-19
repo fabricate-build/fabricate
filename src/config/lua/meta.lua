@@ -26,8 +26,9 @@ local Path = {}
 function Path:join(other) end
 
 --- Globs for paths under this path.
---- Patterns are matched against paths relative to this path; a pattern
---- prefixed with `!` excludes matches. Results are sorted by path.
+--- Patterns are matched against paths relative to this path. A path matches
+--- if it matches any pattern, unless it also matches a pattern prefixed with
+--- `!`. Results are sorted by path.
 ---@param ... string
 ---@return Path[]
 function Path:glob(...) end
