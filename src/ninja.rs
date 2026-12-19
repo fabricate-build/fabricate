@@ -36,7 +36,7 @@ pub fn build_file(config: &Config) -> String {
             DepStyle::Msvc { prefix } => {
                 ninja_data.push_str("    deps = msvc\n");
                 if let Some(prefix) = prefix {
-                    ninja_data.push_str(&format!("    msvc_deps_prefix = {}\n", ninja_escape(&prefix, false)));
+                    ninja_data.push_str(&format!("    msvc_deps_prefix = {}\n", ninja_escape(&prefix, true)));
                 }
             }
         };

@@ -372,7 +372,7 @@ pub fn eval(
 
                     let mut rest = input;
                     while let Some(start) = rest.find('@') {
-                        out.push_str(&rest[..start]);
+                        out.push_str(&rest[..start].replace('$', "$$"));
                         let after = &rest[start + 1..];
 
                         let ident_len = after.find(|c: char| !(c == '_' || c.is_ascii_alphanumeric())).unwrap_or(after.len());
@@ -398,7 +398,7 @@ pub fn eval(
                             rest = after;
                         }
                     }
-                    out.push_str(rest);
+                    out.push_str(&rest.replace('$', "$$"));
 
                     out
                 };
