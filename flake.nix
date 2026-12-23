@@ -4,7 +4,7 @@
     };
 
     outputs =
-        { nixpkgs, ... }:
+        { self, nixpkgs, ... }:
         let
             systems = [
                 "x86_64-linux"
@@ -26,5 +26,37 @@
                     ];
                 };
             });
+
+            packages = forEachSystem (pkgs: {
+                default = pkgs.rustPlatform.buildRustPackage {
+                    name = "fabricate";
+                    src = self;
+
+                    cargoLock.lockFile = ./Cargo.lock;
+
+                    nativeBuildInputs = with pkgs; [
+                        installShellFiles
+                        pkg-config
+                    ];
+
+                    buildInputs = with pkgs; [
+                        openssl
+                    ];
+
+                    postInstall = ''
+                        installShellCompletion --name fabricate.bash --bash <($out/bin/fabricate support completions bash)
+                        installShellCompletion --name fabricate.fish --fish <($out/bin/fabricate support completions fish)
+                        installShellCompletion --name __fabricate --zsh <($out/bin/fabricate support completions zsh)
+                    '';
+
+                    meta = {
+                        description = "Simple yet powerful meta buildsystem.";
+                        homepage = "https://github.com/fabricate-build/fabricate";
+                        license = pkgs.lib.licenses.bsd3;
+                        maintainers = with pkgs.lib.maintainers; [ wux ];
+                    };
+                };
+            });
+
         };
 }
